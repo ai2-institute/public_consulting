@@ -1489,3 +1489,43 @@ body.consultation-focused .status-dashboard { display:none }
 .sync-log-group pre,.sync-log-issue pre { white-space:pre-wrap; overflow-wrap:anywhere; overflow:auto; font:13px/1.5 ui-monospace,monospace; color:#45566d; background:#f4f6fa; padding:10px; border-radius:6px }
 .sync-log-issue small { color:#6f5c43 }
 @media (max-width:800px) { .sync-log-grid { grid-template-columns:1fr }.sync-run-detail { padding:16px }.sync-panel .run-message { flex-basis:100% } }
+
+/* Workspace overview and local connection profiles */
+#loadControls[hidden], #settingsDialog [hidden] { display:none !important }
+.activity-strip { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; border-block:1px solid #d6e2e4; padding:13px 0; color:#28464c }
+.activity-strip .run-message { position:static; display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:0; color:#465765 }
+.activity-strip .sync-log-link { margin:0 0 0 auto }
+.consultation-focused .activity-strip,.sync-log-open .activity-strip { display:none }
+.page-heading { background:#173f46; color:white; border-radius:14px; padding:24px clamp(16px,3vw,36px); gap:15px; flex-wrap:wrap }
+.page-heading h1 { color:white; margin:0 }
+.page-heading p { color:#c3dfdf }
+.page-heading .primary { background:#e1f4ec; color:#173f46; border-color:#c5e1d8 }
+.consultation-card { border-left:3px solid #a6c5c6 }
+.quick-scores .quick-score { background:#ddf0eb !important; color:#13554b }
+.significance-help summary { cursor:pointer; width:fit-content }
+#settingsDialog { width:min(520px,94vw); max-height:88vh; overflow:auto; margin:auto; padding:24px; border:1px solid #b8caca; border-radius:16px; color:#203d43; box-shadow:0 20px 70px #122f3744 }
+#settingsDialog::backdrop { background:#152e3ba8 }
+#settingsDialog header,.dialog-actions { display:flex; gap:12px; align-items:center; justify-content:space-between }
+#settingsDialog h2 { margin:0; font-size:24px }
+#settingsDialog label { display:grid; gap:6px; margin-top:16px; font-weight:650 }
+#settingsDialog input,#settingsDialog select { font:inherit; width:100%; padding:10px; border:1px solid #b9c9cd; border-radius:7px; background:white }
+#settingsDialog p,#settingsDialog small { line-height:1.55 }
+.dialog-actions,#settingsStatus:not(:empty) { margin-top:16px }
+#commandList p { padding:12px 0; border-top:1px solid #d7e1e2; margin:0 }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:0s !important; animation-duration:0s !important } }
+#timeline,.evidence-pair { background:white; border:1px solid #dce5e6; border-radius:12px; padding:14px 18px; margin:0 0 20px }
+#timeline summary,.evidence-pair summary { font-weight:700; color:#204952; cursor:pointer }
+#timeline p { font-size:14px }
+#timelineBars { display:flex; overflow:auto; gap:5px; align-items:flex-end; padding:6px 2px }
+#timelineBars button { background:#eff5f5; color:#18474d; border:1px solid #bdcecf; border-radius:6px; padding:6px; font:inherit; font-size:12px; cursor:pointer }
+#timelineBars button::before { content:""; display:block; height:var(--bar); background:#35867c; border-radius:3px; margin-bottom:5px }
+#timelineBars button[aria-pressed=true] { outline:2px solid #175a5e; outline-offset:-2px }
+.consultation-focused #timeline,.sync-log-open #timeline { display:none }
+.evidence-map { display:flex; align-items:center; gap:24px; padding:20px; margin:12px 0; background:#163b40; color:#fff; border-radius:12px }
+.map-root small { display:block; color:#c3dcdc; margin-top:4px }
+.map-branches { display:grid; border-left:1px solid #729594; gap:6px; padding-left:16px }
+.map-branches button { position:relative; border:1px solid #759e99; background:#254d50; border-radius:8px; padding:6px 10px; color:white; text-align:left; font:inherit; cursor:pointer }
+.map-branches button::before { content:""; position:absolute; width:16px; height:1px; background:#729594; left:-17px; top:50% }
+.evidence-pair > div { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)) }
+.section-meta { flex-wrap:wrap }
+@media(max-width:580px){ .evidence-map { flex-direction:column; align-items:stretch } .section-heading,.topbar { flex-wrap:wrap; height:auto; gap:8px; padding-block:8px } }

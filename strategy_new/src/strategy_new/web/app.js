@@ -83,10 +83,12 @@ function renderReport(item) {
   const reportForm = reportFields.map(([key,label]) => `<label>${label}<textarea name="${key}" rows="3" placeholder="Извод, доказателства и източници">${escapeHtml(notes[key] || "")}</textarea></label>`).join("");
   const docLinks = (item.stored_documents || []).map(doc => `<li><a href="/api/consultations/${encodeURIComponent(item.id)}/documents/${encodeURIComponent(doc.id)}/file" target="_blank" rel="noreferrer">${escapeHtml(doc.title || doc.file_name)}</a> <small>${doc.extraction_status === "extracted" ? "Текстът е извлечен" : "Без извлечен текст"}</small></li>`).join("") || "<li>Няма локални файлове.</li>";
   const resultValue = value => value == null ? "—" : `${escapeHtml(value)} / 100`;
-  return `<article class="report-page" id="fullReport"><header class="report-intro"><div><div class="report-kicker">ГРАЖДАНСКИ ПРЕГЛЕД · № ${escapeHtml(item.id)}</div><h3>От предложението до обществената позиция</h3><p>Един прочит на наличните доказателства, рисковете и възможностите за подобрение.</p></div><button class="button quiet" id="printReport" type="button">Печат / PDF</button></header>
+  return `<article class="report-page" id="fullReport"><header class="report-intro"><div><div class="report-kicker">ГРАЖДАНСКИ ПРЕГЛЕД · № ${escapeHtml(item.id)}</div><h3>Преглед на предложението</h3></div><button class="button quiet" id="printReport" type="button">Печат / PDF</button></header>
     ${item.latest_analysis?.stale ? '<div class="sync-alert"><b>Необходим е нов преглед.</b> Анализът е по-стар от наличните източници и част от изводите може да са неактуални.</div>' : ''}
     ${item.civic_index?.stale ? '<div class="sync-alert">Източниците са променени след оценката на Гражданския индекс.</div>' : ''}
     <div class="report-topline"><span>${escapeHtml(item.institution || "Институция не е посочена")}</span><span>${escapeHtml(formatDate(item.opened_on))} – ${escapeHtml(formatDate(item.closes_on))}</span><span>${escapeHtml(statusLabel(item.status))}</span><span>Анализ: ${escapeHtml(assessmentLabel(item.assessment?.updated_at ? item.assessment.status : ""))}</span></div>
+    <div class="evidence-map"><div class="map-root"><b>Консултация № ${escapeHtml(item.id)}</b><small>Свързани материали</small></div><div class="map-branches"><button data-open-tab="overview">Документи · ${item.stored_documents.length}</button><button data-open-tab="comments">Коментари · ${comments.length}</button><button data-open-tab="dashboard">Показатели и рискове →</button></div></div>
+    <details class="evidence-pair"><summary>Сравни официалните материали и нашата оценка</summary><div><section><h4>Локални документи</h4><ul class="report-sources">${docLinks}</ul></section><section><h4>Какво се променя</h4>${text(notes.summary || assessment.problem,"Очаква анализ.")}<h4>Кой поема разходите</h4>${text(notes.financial_quality || assessment.costs_and_benefits,"Все още няма финансова оценка.")}<h4>Кой е изложен на риск</h4>${text(notes.groups_at_risk,"Очаква анализ.")}</section></div></details>
     <section class="report-section"><div class="report-number">01</div><div><h3>Предложение и цели</h3><h4>Накратко</h4>${text(notes.summary || analysis.executive_summary || assessment.problem)}<h4>Цели</h4>${text(notes.objectives || assessment.problem)}<h4>Заинтересовани страни и интереси</h4>${text(notes.stakeholders || assessment.affected_groups)}</div></section>
     <section class="report-section"><div class="report-number">02</div><div><h3>Доказателства и въздействие</h3><h4>Качество на предварителната оценка</h4>${text(notes.preliminary_quality)}<h4>Основни рискове и пропуски в документите</h4>${findings(analysis.weaknesses)}<h4>Финансова обосновка</h4>${text(notes.financial_quality || assessment.costs_and_benefits)}<h4>Засегнати групи и групи в риск</h4>${text(assessment.affected_groups)}${text(notes.groups_at_risk, "Групите в риск не са оценени отделно в прегледа.")}</div></section>
     <section class="report-section"><div class="report-number">03</div><div><h3>Коментари и обществена позиция</h3><p class="report-caption">${comments.length} локално записани от ${Number(item.comment_count || 0)} обявени коментара. Броят не измерва представителност.</p><h4>Обобщение</h4>${text(notes.comments_summary || analysis.comments_review)}${commentRows}<h4>Клъстери и възможно влияние</h4>${text(notes.clusters || analysis.deformation_analysis?.interpretation, "Няма записан анализ на клъстерите и заявените позиции.")}<p class="report-caution">Сходните позиции и броят коментари сами по себе си не доказват лобизъм, координация, мотив или реално влияние. Пасивността и неразбирането също изискват отделни доказателства.</p><button class="report-link" data-open-tab="comments" type="button">Прегледай оригиналните коментари →</button></div></section>
@@ -127,12 +129,15 @@ async function api(url, options = {}) {
   return data;
 }
 
+let refreshVersion = 0;
 async function refresh() {
+  const version = ++refreshVersion;
   const params = new URLSearchParams({ q: $("#searchInput").value, status: $("#statusFilter").value, assessment: $("#assessmentFilter").value });
   const [summary, items] = await Promise.all([api("/api/summary"), api(`/api/consultations?${params}`)]);
+  if (version !== refreshVersion) return;
   state.items = items;
-  $("#metricTotal").textContent = summary.total.toLocaleString("bg-BG");
-  $("#metricActive").textContent = summary.active.toLocaleString("bg-BG");
+  $("#metricQueue").textContent = summary.queued.toLocaleString("bg-BG");
+  $("#metricReviewed").textContent = summary.reviewed.toLocaleString("bg-BG");
   $("#metricDue").textContent = summary.closing_soon.toLocaleString("bg-BG");
   $("#metricAssessed").textContent = summary.assessed.toLocaleString("bg-BG");
   $("#statusAll").textContent = summary.total.toLocaleString("bg-BG");
@@ -144,9 +149,59 @@ async function refresh() {
   renderList();
 }
 
+function drawTimeline(dates) {
+  const peak = Math.max(1, ...dates.values());
+  const bars = [...dates].sort(([a],[b]) => a.localeCompare(b)).map(([date,count]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.setProperty("--bar", (count / peak * 58) + "px");
+    button.textContent = count + " · " + formatDate(date);
+    button.setAttribute("aria-pressed", String(state.openingDate === date));
+    button.onclick = () => { state.openingDate = date; renderList(); };
+    return button;
+  });
+  $("#timelineBars").replaceChildren(...(bars.length ? bars : ["Няма записи с дата в този подбор."]));
+  $("#clearDate").hidden = !state.openingDate;
+}
+
+function exportSelection(format) {
+  const rows = state.visibleItems.map(item => ({
+    id:item.id, title:item.title, url:item.url, institution:item.institution, opened_on:item.opened_on,
+    closes_on:item.closes_on, comments:item.comment_count, local_impact_file:Boolean(item.has_impact_file),
+    significance:item.significance_score, civic_index:item.civic_score, assessment_status:item.assessment_status
+  }));
+  if (!rows.length) return;
+  const cell = value => {
+    let str = String(value ?? "");
+    if (/^\s*[=+@-]/.test(str)) str = "'" + str;
+    return '"' + str.replaceAll('"', '""') + '"';
+  };
+  const csv = format === "csv";
+  const content = csv ? "\uFEFF" + [Object.keys(rows[0]), ...rows.map(Object.values)].map(row => row.map(cell).join(",")).join("\r\n") : JSON.stringify(rows,null,2);
+  const url = URL.createObjectURL(new Blob([content], {type:csv ? "text/csv;charset=utf-8" : "application/json"}));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "consultations." + format;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 function renderList() {
   const filter = $("#significanceFilter").value;
-  const items = state.items.filter(item => filter === "all" || (filter === "unscored" ? item.significance_score == null : filter === "stale" ? item.significance_stale : item.significance_score != null && (filter === "high" ? item.significance_score >= 70 : filter === "medium" ? item.significance_score >= 40 && item.significance_score < 70 : item.significance_score < 40)));
+  const available = state.items.filter(item => {
+    const score = item.significance_score;
+    const bands = {all:true, unscored:score == null, stale:item.significance_stale,
+      high:score >= 70, medium:score >= 40 && score < 70, low:score != null && score < 40};
+    const evidence = $("#evidenceFilter").value;
+    if (evidence === "missing" && item.has_impact_file) return false;
+    if (evidence === "soon" && !(item.status === "active" && item.days_remaining != null && item.days_remaining <= 3)) return false;
+    return bands[filter];
+  });
+  const dates = new Map();
+  for (const item of available) if (item.opened_on) dates.set(item.opened_on, (dates.get(item.opened_on) || 0) + 1);
+  if (!dates.has(state.openingDate)) state.openingDate = "";
+  drawTimeline(dates);
+  const items = available.filter(item => !state.openingDate || item.opened_on === state.openingDate);
   $("#listCount").textContent = `${items.length} ${items.length === 1 ? "запис" : "записа"}`;
   const mode = $("#sortSelect").value;
   if (mode === "closing") items.sort((a, b) => (a.closes_on || "9999").localeCompare(b.closes_on || "9999"));
@@ -156,9 +211,11 @@ function renderList() {
   else if (mode === "title") items.sort((a, b) => a.title.localeCompare(b.title, "bg"));
   else items.sort((a, b) => (b.opened_on || "").localeCompare(a.opened_on || "") || b.id.localeCompare(a.id));
 
+  state.visibleItems = items;
+  $("#exportJson").disabled = $("#exportCsv").disabled = !items.length;
   const target = $("#consultationList");
   if (!items.length) {
-    const filtered = $("#searchInput").value.trim() || $("#statusFilter").value !== "all" || $("#assessmentFilter").value !== "all" || filter !== "all";
+    const filtered = $("#searchInput").value.trim() || $("#statusFilter").value !== "all" || $("#assessmentFilter").value !== "all" || filter !== "all" || $("#evidenceFilter").value !== "all";
     target.innerHTML = `<div class="empty-state"><span class="empty-icon">◎</span><h3>${filtered ? "Няма съвпадащи теми" : "Още няма синхронизирани теми"}</h3><p>${filtered ? "Промени търсенето или избраните филтри." : "Избери период по-горе, за да заредиш консултациите от Strategy.bg."}</p></div>`;
     return;
   }
@@ -505,7 +562,8 @@ function pollRun(id, triggerButton = $("#syncButton"), message = $("#runMessage"
     try {
       const run = await api(`/api/runs/${id}`);
       if (run.status === "running") {
-        message.textContent = "Проверявам страницата и записвам само новите материали…";
+        $("#runMessage").textContent = `Проверени консултации: ${run.consultations.length}. Зареждането продължава…`;
+        if (message !== $("#runMessage")) message.textContent = $("#runMessage").textContent;
         return;
       }
       clearInterval(state.runTimer);
@@ -532,7 +590,7 @@ function renderSyncStatus(target, run, consultationId = "") {
   const stateText = run.status === "running" ? "Зареждането продължава…" : run.status === "failed" ? "Зареждането не успя." : run.status === "partial" || run.error_count ? "Има пропуски при зареждането." : "Зареждането приключи успешно.";
   target.replaceChildren();
   const label = document.createElement("span");
-  label.textContent = stateText;
+  label.textContent = stateText + " · " + logTime(run.finished_at || run.started_at);
   target.appendChild(label);
   if (run.status !== "running") {
     const link = document.createElement("button");
@@ -547,8 +605,12 @@ function renderSyncStatus(target, run, consultationId = "") {
 async function loadLatestSyncStatus() {
   try {
     const runs = await api("/api/runs");
-    if (runs.length && !state.runTimer) renderSyncStatus($("#runMessage"), runs[0]);
-  } catch (_) { /* A missing history should not prevent loading the workspace. */ }
+    if (!runs.length) $("#runMessage").textContent = "Все още няма зареждания.";
+    else if (!state.runTimer) {
+      renderSyncStatus($("#runMessage"), runs[0]);
+      if (runs[0].status === "running") pollRun(runs[0].id);
+    }
+  } catch (_) { $("#runMessage").textContent = "Историята е недостъпна."; }
 }
 
 function logTime(value) { return value ? new Date(value).toLocaleString("bg-BG") : "—"; }
@@ -641,6 +703,25 @@ function setDefaultDates() {
   $("#endDate").value = localIso(end);
 }
 
+$("#exportCsv").onclick = () => exportSelection("csv");
+$("#exportJson").onclick = () => exportSelection("json");
+$("#clearDate").onclick = () => { state.openingDate = ""; renderList(); };
+$("#evidenceFilter").onchange = renderList;
+$("#toggleSync").addEventListener("click", event => {
+  const panel = $("#loadControls");
+  panel.hidden = !panel.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+});
+$("#queueNav").addEventListener("click", () => {
+  document.body.classList.remove("sync-log-open");
+  $("#syncLogScreen").hidden = true;
+  closeConsultationFocus();
+  state.openingDate = "";
+  $("#evidenceFilter").value = $("#statusFilter").value = $("#significanceFilter").value = "all";
+  $("#searchInput").value = "";
+  $("#assessmentFilter").value = "pending";
+  refresh().catch(error => { $("#runMessage").textContent = error.message; });
+});
 $("#syncForm").addEventListener("submit", startSync);
 $("#openSyncLog").addEventListener("click", () => openSyncLog());
 $("#closeSyncLog").addEventListener("click", closeSyncLog);

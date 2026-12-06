@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from . import db
-from . import civic_index
+from . import civic_index, settings
 from .source import sync_period, sync_selected
 
 
@@ -97,8 +97,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _local_settings_request(self):
+        host = self.headers.get("Host", "")
+        allowed = {f"{name}:{self.server.server_port}" for name in ("localhost", "127.0.0.1", "[::1]")}
+        return (self.client_address[0] in ("127.0.0.1", "::1") and host in allowed
+                and self.headers.get("Origin", "http://" + host) == "http://" + host
+                and self.headers.get("Sec-Fetch-Site") != "cross-site")
+
     def do_GET(self) -> None:  # noqa: N802 - standard library handler API
         parsed = urlparse(self.path)
+        if parsed.path == "/api/settings":
+            if not self._local_settings_request():
+                return self._json(403, {"error": "Настройките са достъпни от локалния интерфейс."})
+            return self._json(200, settings.current())
+        if parsed.path == "/assets/settings.js":
+            return self._static("settings.js", "text/javascript; charset=utf-8")
         if parsed.path == "/":
             return self._static("index.html", "text/html; charset=utf-8")
         if parsed.path == "/assets/app.css":
@@ -174,6 +187,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": "Заявката трябва да съдържа валиден JSON."})
 
         parsed = urlparse(self.path)
+        if parsed.path == "/api/settings":
+            if not self._local_settings_request() or self.headers.get_content_type() != "application/json":
+                return self._json(403, {"error": "Използвай локалния екран за настройки."})
+            try:
+                return self._json(200, settings.save(body))
+            except ValueError as error:
+                return self._json(400, {"error": str(error)})
         if parsed.path.startswith("/api/consultations/") and parsed.path.endswith("/queue"):
             consultation_id = parsed.path.split("/")[3]
             if not consultation_id.isdigit() or not db.get_consultation(consultation_id):

@@ -12,14 +12,14 @@
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="Strategy New начало">
         <span class="brand-mark">S</span>
-        <span><strong>strategy</strong><small>PUBLIC POLICY WORKSPACE</small></span>
+        <span><strong>strategy</strong><small>Обществени консултации</small></span>
       </a>
       <div class="side-label">РАБОТНО ПРОСТРАНСТВО</div>
       <nav class="side-nav" aria-label="Основна навигация">
         <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Преглед <span class="nav-current"></span></a>
         <a class="nav-item" href="#consultations"><span class="nav-icon">◎</span> Консултации</a>
         <a class="nav-item" href="#sync-log" id="syncLogNav"><span class="nav-icon">≡</span> Синхронизации</a>
-        <a class="nav-item" href="#impact"><span class="nav-icon">◇</span> Оценки на въздействието</a>
+        <a class="nav-item" href="#consultations" id="queueNav"><span class="nav-icon">◇</span> За оценка</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="source-card"><span class="live-dot"></span><div><strong>Източник</strong><small>strategy.bg · публични данни</small></div></div>
@@ -31,19 +31,18 @@
     <main class="main-content" id="overview">
       <header class="topbar">
         <div class="breadcrumbs"><span>Strategy New</span><i>/</i><strong>Преглед</strong></div>
-        <div class="topbar-right"><span class="sync-indicator"><span class="live-dot"></span>Локално работно пространство</span><span class="avatar">Я</span></div>
+        <div class="topbar-right"><button type="button" class="button quiet" id="aiHelp">Помощ за AI</button><button type="button" class="button quiet" id="aiSettings">Настройки</button></div>
       </header>
 
       <section class="page-heading">
         <div>
-          <div class="eyebrow">ПОРТАЛ ЗА ОБЩЕСТВЕНИ КОНСУЛТАЦИИ</div>
-          <h1>Мониторинг и оценка</h1>
-          <p>Откривай предложения, следи промените и подготвяй обосновани оценки на въздействието.</p>
+          <h1>Работен преглед</h1>
+          <p>Проследяване и оценка на обществените консултации</p>
         </div>
-        <div class="heading-badge"><span class="sparkle">✦</span><span>Изследователско<br><b>работно пространство</b></span></div>
+        <button class="button primary" id="toggleSync" aria-expanded="false" aria-controls="loadControls">Зареди консултации</button>
       </section>
 
-      <section class="sync-panel" aria-labelledby="sync-title">
+      <section class="sync-panel" id="loadControls" hidden aria-labelledby="sync-title">
         <div class="sync-copy">
           <div class="sync-icon">↻</div>
           <div><h2 id="sync-title">Зареди консултации</h2><p id="syncDescription">Избери периода, в който са открити консултациите.</p></div>
@@ -64,8 +63,10 @@
           </div>
           <button class="button primary" type="submit" id="syncButton"><span>↻</span> Зареди</button>
         </form>
-        <div class="run-message" id="runMessage" aria-live="polite"></div>
-        <button class="sync-log-link" type="button" id="openSyncLog">История на синхронизациите →</button>
+      </section>
+      <section class="activity-strip" aria-label="Последна синхронизация">
+        <b>Последно зареждане</b><div class="run-message" id="runMessage" role="status">Проверявам историята…</div>
+        <button class="sync-log-link" type="button" id="openSyncLog">Дневник →</button>
       </section>
 
       <section class="sync-log-screen" id="syncLogScreen" hidden>
@@ -74,8 +75,8 @@
       </section>
 
       <section class="metrics" aria-label="Обобщение">
-        <article class="metric-card"><div class="metric-top"><span>Всички консултации</span><span class="metric-icon blue">◎</span></div><strong id="metricTotal">—</strong><small>Записани локално</small></article>
-        <article class="metric-card"><div class="metric-top"><span>Активни</span><span class="metric-icon green">↗</span></div><strong id="metricActive">—</strong><small>С неприключил срок</small></article>
+        <article class="metric-card"><div class="metric-top"><span>За оценка</span><span class="metric-icon blue">◎</span></div><strong id="metricQueue">—</strong><small>Маркирани в опашката</small></article>
+        <article class="metric-card"><div class="metric-top"><span>С анализ</span><span class="metric-icon green">↗</span></div><strong id="metricReviewed">—</strong><small>Със записан анализ в чата</small></article>
         <article class="metric-card"><div class="metric-top"><span>Затварят скоро</span><span class="metric-icon amber">◷</span></div><strong id="metricDue">—</strong><small>В следващите 7 дни</small></article>
         <article class="metric-card"><div class="metric-top"><span>Оценки завършени</span><span class="metric-icon violet">◇</span></div><strong id="metricAssessed">—</strong><small>Отбелязани като готови</small></article>
       </section>
@@ -90,19 +91,21 @@
         </div>
       </section>
 
+      <details id="timeline"><summary>Кога са открити консултациите?</summary><p>Брой по дата в текущия подбор. Избери колона, за да видиш темите от този ден.</p><div id="timelineBars"></div><button id="clearDate" class="button quiet" type="button" hidden>Всички дати</button></details>
       <section class="consultations-section" id="consultations">
         <div class="section-heading">
-          <div><div class="eyebrow">ТВОЯТ МОНИТОР</div><h2>Обществени консултации</h2></div>
-          <div class="section-meta"><span class="count-pill" id="listCount">0 записа</span><button class="button quiet" id="refreshButton" type="button">Обнови списъка</button></div>
+          <div><h2>Обществени консултации</h2></div>
+          <div class="section-meta"><button class="button quiet" type="button" id="exportJson">JSON</button><button class="button quiet" type="button" id="exportCsv">CSV</button><span class="count-pill" id="listCount">0 записа</span><button class="button quiet" id="refreshButton" type="button">Обнови списъка</button></div>
         </div>
         <div class="list-toolbar">
-          <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Търси тема, институция или номер…"></label>
+          <label class="search-box"><span>⌕</span><input aria-label="Търсене на консултации" id="searchInput" type="search" placeholder="Търси тема, институция или номер…"></label>
           <select id="statusFilter" aria-label="Филтър по статус"><option value="all">Всички статуси</option><option value="active">Активни</option><option value="closed">Приключили</option><option value="unknown">Неопределен статус</option></select>
           <select id="assessmentFilter" aria-label="Филтър по оценка на въздействието"><option value="all">Всички оценки</option><option value="evaluated">С наша оценка</option><option value="pending">Маркирани за оценка</option><option value="official">С официална оценка (файл)</option><option value="none">Без наша оценка</option></select>
           <select id="significanceFilter" aria-label="Филтър по бърз индекс"><option value="all">Всички индекси</option><option value="high">Висок приоритет · 70–100</option><option value="medium">Среден приоритет · 40–69</option><option value="low">По-нисък приоритет · 0–39</option><option value="unscored">Без индекс</option><option value="stale">За преглед</option></select>
+          <select id="evidenceFilter" aria-label="Срок и документи"><option value="all">Срок и документи</option><option value="soon">Приключват до 3 дни</option><option value="missing">Без локален файл с ОВ</option></select>
           <select id="sortSelect" aria-label="Подреди"><option value="newest">Дата · най-нови</option><option value="oldest">Дата · най-стари</option><option value="closing">Краен срок</option><option value="comments">Най-много коментари</option><option value="significance">Бърз индекс · най-висок</option><option value="civic">Граждански индекс · най-висок</option><option value="title">По заглавие</option></select>
         </div>
-        <p class="significance-help">Бърз индекс на значимост · ориентировъчна оценка 0–100 само по заглавие и описание. Не е CVE стандарт или пълна оценка. Новите консултации се оценяват при заявка в чата.</p>
+        <details class="significance-help"><summary>Как се определя значимостта?</summary><p>Бърз индекс на значимост · ориентировъчна оценка 0–100 само по заглавие и описание. Не е CVE стандарт или пълна оценка. Новите консултации се оценяват при заявка в чата.</p></details>
         <div class="workspace-grid">
           <div class="consultation-list" id="consultationList"><div class="empty-state"><span class="empty-icon">◎</span><h3>Още няма синхронизирани теми</h3><p>Избери период или добави конкретни консултации от Strategy.bg.</p></div></div>
           <aside class="detail-panel" id="detailPanel"></aside>
@@ -111,6 +114,20 @@
       <footer class="footer"><span>Strategy New <b>0.1</b></span><span>Данните са за анализ и не заменят официални документи.</span></footer>
     </main>
   </div>
+  <dialog id="settingsDialog" aria-labelledby="dialogTitle">
+    <header><h2 id="dialogTitle">Настройки за AI</h2><button class="button quiet" type="button" id="closeDialog" aria-label="Затвори">×</button></header>
+    <form id="providerForm">
+      <label>Профил за AI<select id="provider"><option value="manual">Manual AI</option><option value="openai">OpenAI</option><option value="claude">Claude AI</option><option value="mcp">MCP сървър</option></select></label>
+      <p id="profileHint"></p>
+      <label id="keyField" hidden>API ключ<input id="providerKey" type="password" autocomplete="off" spellcheck="false"></label>
+      <label id="endpointField" hidden>Адрес на MCP сървъра<input id="endpoint" type="url" placeholder="https://example.org/mcp"></label>
+      <small>Профилите се пазят локално. Защитеният по права файл съдържа въведените ключове в четим вид. Оценките се изпълняват през чата.</small>
+      <div class="dialog-actions"><button type="submit" class="button primary">Запази профила</button><button type="button" id="removeKey" class="button quiet" hidden>Премахни ключа</button></div>
+    </form>
+    <div id="commandHelp" hidden><p>Маркирай темите с „Добави за оценка“. Копирай команда и я изпрати в чата на проекта.</p><div id="commandList"></div></div>
+    <div id="settingsStatus" role="status"></div>
+  </dialog>
+  <script src="/assets/settings.js" defer></script>
   <script src="/assets/app.js" defer></script>
 </body>
 </html>

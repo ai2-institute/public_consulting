@@ -332,6 +332,9 @@ def list_consultations(search: str = "", status: str = "all", assessment: str = 
                        si.score AS significance_score,si.rationale AS significance_rationale,
                        si.confidence AS significance_confidence,si.author AS significance_author,
                        si.source_hash AS significance_source_hash,si.updated_at AS significance_updated_at,
+                       EXISTS (SELECT 1 FROM consultation_documents d WHERE d.consultation_id=c.id AND
+                               (d.title LIKE '%ценка на въздейств%' OR d.file_name LIKE '%ocenka na viezdeistvie%')) AS has_impact_file,
+                       CAST(julianday(c.closes_on)-julianday(?) AS INTEGER) AS days_remaining,
                        ci.content_json AS civic_content,
                        EXISTS (SELECT 1 FROM analysis_queue aq WHERE aq.consultation_id=c.id AND aq.status='pending') AS analysis_pending,
                        COALESCE(a.status, CASE WHEN EXISTS (SELECT 1 FROM analysis_runs ar WHERE ar.consultation_id=c.id AND ar.status='complete') THEN 'draft' END) AS assessment_status
@@ -339,7 +342,7 @@ def list_consultations(search: str = "", status: str = "all", assessment: str = 
                 LEFT JOIN significance_indices si ON si.consultation_id=c.id
                 LEFT JOIN civic_indices ci ON ci.consultation_id=c.id
                 {where} ORDER BY COALESCE(c.opened_on,'') DESC,c.id DESC""",
-            params,
+            [today, *params],
         ).fetchall()
     items = [dict(row) for row in rows]
     for item in items:
@@ -681,13 +684,15 @@ def get_summary() -> dict[str, int]:
             "SELECT COUNT(*) FROM consultations WHERE closes_on>=? AND (opened_on IS NULL OR opened_on<=?)", (today, today)
         ).fetchone()[0]
         closed = db.execute("SELECT COUNT(*) FROM consultations WHERE closes_on<? AND closes_on!=''", (today,)).fetchone()[0]
+        queued = db.execute("SELECT COUNT(*) FROM analysis_queue WHERE status='pending'").fetchone()[0]
+        reviewed = db.execute("SELECT COUNT(DISTINCT consultation_id) FROM analysis_runs WHERE status='complete'").fetchone()[0]
         unknown = total - active - closed
         assessed = db.execute("SELECT COUNT(*) FROM assessments WHERE status='complete'").fetchone()[0]
         due = db.execute(
             "SELECT COUNT(*) FROM consultations WHERE closes_on>=? AND closes_on<=date(?,'+7 day') AND (opened_on IS NULL OR opened_on<=?)",
             (today, today, today),
         ).fetchone()[0]
-    return {"total": total, "active": active, "closed": closed, "unknown": unknown, "assessed": assessed, "closing_soon": due}
+    return {"queued": queued, "reviewed": reviewed, "total": total, "active": active, "closed": closed, "unknown": unknown, "assessed": assessed, "closing_soon": due}
 
 
 def get_run(run_id: int) -> dict[str, Any] | None:
