@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101d30">
+  <title>Strategy New · Мониторинг на обществени консултации</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Strategy New начало">
+        <span class="brand-mark">S</span>
+        <span><strong>strategy</strong><small>PUBLIC POLICY WORKSPACE</small></span>
+      </a>
+      <div class="side-label">РАБОТНО ПРОСТРАНСТВО</div>
+      <nav class="side-nav" aria-label="Основна навигация">
+        <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Преглед <span class="nav-current"></span></a>
+        <a class="nav-item" href="#consultations"><span class="nav-icon">◎</span> Консултации</a>
+        <a class="nav-item" href="#sync-log" id="syncLogNav"><span class="nav-icon">≡</span> Синхронизации</a>
+        <a class="nav-item" href="#impact"><span class="nav-icon">◇</span> Оценки на въздействието</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="source-card"><span class="live-dot"></span><div><strong>Източник</strong><small>strategy.bg · публични данни</small></div></div>
+        <a class="source-link" href="https://www.strategy.bg/bg/public-consultations" target="_blank" rel="noreferrer">Отвори Strategy.bg <span>↗</span></a>
+        <div class="local-note"><span>▣</span> Данните се пазят локално</div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Strategy New</span><i>/</i><strong>Преглед</strong></div>
+        <div class="topbar-right"><span class="sync-indicator"><span class="live-dot"></span>Локално работно пространство</span><span class="avatar">Я</span></div>
+      </header>
+
+      <section class="page-heading">
+        <div>
+          <div class="eyebrow">ПОРТАЛ ЗА ОБЩЕСТВЕНИ КОНСУЛТАЦИИ</div>
+          <h1>Мониторинг и оценка</h1>
+          <p>Откривай предложения, следи промените и подготвяй обосновани оценки на въздействието.</p>
+        </div>
+        <div class="heading-badge"><span class="sparkle">✦</span><span>Изследователско<br><b>работно пространство</b></span></div>
+      </section>
+
+      <section class="sync-panel" aria-labelledby="sync-title">
+        <div class="sync-copy">
+          <div class="sync-icon">↻</div>
+          <div><h2 id="sync-title">Зареди консултации</h2><p id="syncDescription">Избери периода, в който са открити консултациите.</p></div>
+        </div>
+        <form class="sync-form" id="syncForm">
+          <div class="sync-mode" role="group" aria-label="Режим на следене">
+            <button type="button" class="mode-button active" data-mode="range" aria-pressed="true">По период</button>
+            <button type="button" class="mode-button" data-mode="single" aria-pressed="false">Единични</button>
+          </div>
+          <div class="sync-fields" id="rangeFields">
+            <label>Открити от<input id="startDate" name="start_date" type="date" required></label>
+            <span class="date-dash">—</span>
+            <label>Открити до<input id="endDate" name="end_date" type="date" required></label>
+          </div>
+          <div class="sync-fields single-fields" id="singleFields" hidden>
+            <label>Номера или линкове<textarea id="singleConsultations" rows="2" placeholder="Напр. 12345, 67890 или линк от Strategy.bg"></textarea></label>
+            <small>Разделяй няколко консултации със запетая или нов ред. До 50 на стартиране.</small>
+          </div>
+          <button class="button primary" type="submit" id="syncButton"><span>↻</span> Зареди</button>
+        </form>
+        <div class="run-message" id="runMessage" aria-live="polite"></div>
+        <button class="sync-log-link" type="button" id="openSyncLog">История на синхронизациите →</button>
+      </section>
+
+      <section class="sync-log-screen" id="syncLogScreen" hidden>
+        <div class="sync-log-heading"><div><button type="button" class="report-link" id="closeSyncLog">← Към прегледа</button><div class="eyebrow">ИСТОРИЯ И ДИАГНОСТИКА</div><h1>Синхронизации</h1><p id="syncLogSubtitle">Избери синхронизация, за да видиш резултатите по консултация.</p></div></div>
+        <div class="sync-log-grid"><div class="sync-run-list" id="syncRunList"></div><div class="sync-run-detail" id="syncRunDetail"><div class="notice">Избери синхронизация от списъка.</div></div></div>
+      </section>
+
+      <section class="metrics" aria-label="Обобщение">
+        <article class="metric-card"><div class="metric-top"><span>Всички консултации</span><span class="metric-icon blue">◎</span></div><strong id="metricTotal">—</strong><small>Записани локално</small></article>
+        <article class="metric-card"><div class="metric-top"><span>Активни</span><span class="metric-icon green">↗</span></div><strong id="metricActive">—</strong><small>С неприключил срок</small></article>
+        <article class="metric-card"><div class="metric-top"><span>Затварят скоро</span><span class="metric-icon amber">◷</span></div><strong id="metricDue">—</strong><small>В следващите 7 дни</small></article>
+        <article class="metric-card"><div class="metric-top"><span>Оценки завършени</span><span class="metric-icon violet">◇</span></div><strong id="metricAssessed">—</strong><small>Отбелязани като готови</small></article>
+      </section>
+
+      <section class="status-dashboard" aria-labelledby="statusDashboardTitle">
+        <div><h2 id="statusDashboardTitle">Статус на консултациите</h2><p>Всички локално заредени записи · избери статус, за да видиш темите</p></div>
+        <div class="status-dashboard-cards">
+          <button type="button" class="status-tile all" data-status-choice="all"><span>Всички</span><strong id="statusAll">—</strong><small>в платформата</small></button>
+          <button type="button" class="status-tile active" data-status-choice="active"><span>Активни</span><strong id="statusActive">—</strong><small>с отворен срок</small></button>
+          <button type="button" class="status-tile closed" data-status-choice="closed"><span>Приключили</span><strong id="statusClosed">—</strong><small>след крайния срок</small></button>
+          <button type="button" class="status-tile unknown" data-status-choice="unknown"><span>Неопределен статус</span><strong id="statusUnknown">—</strong><small>липсва срок или предстои</small></button>
+        </div>
+      </section>
+
+      <section class="consultations-section" id="consultations">
+        <div class="section-heading">
+          <div><div class="eyebrow">ТВОЯТ МОНИТОР</div><h2>Обществени консултации</h2></div>
+          <div class="section-meta"><span class="count-pill" id="listCount">0 записа</span><button class="button quiet" id="refreshButton" type="button">Обнови списъка</button></div>
+        </div>
+        <div class="list-toolbar">
+          <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Търси тема, институция или номер…"></label>
+          <select id="statusFilter" aria-label="Филтър по статус"><option value="all">Всички статуси</option><option value="active">Активни</option><option value="closed">Приключили</option><option value="unknown">Неопределен статус</option></select>
+          <select id="assessmentFilter" aria-label="Филтър по оценка на въздействието"><option value="all">Всички оценки</option><option value="evaluated">С наша оценка</option><option value="pending">Маркирани за оценка</option><option value="official">С официална оценка (файл)</option><option value="none">Без наша оценка</option></select>
+          <select id="significanceFilter" aria-label="Филтър по бърз индекс"><option value="all">Всички индекси</option><option value="high">Висок приоритет · 70–100</option><option value="medium">Среден приоритет · 40–69</option><option value="low">По-нисък приоритет · 0–39</option><option value="unscored">Без индекс</option><option value="stale">За преглед</option></select>
+          <select id="sortSelect" aria-label="Подреди"><option value="newest">Дата · най-нови</option><option value="oldest">Дата · най-стари</option><option value="closing">Краен срок</option><option value="comments">Най-много коментари</option><option value="significance">Бърз индекс · най-висок</option><option value="civic">Граждански индекс · най-висок</option><option value="title">По заглавие</option></select>
+        </div>
+        <p class="significance-help">Бърз индекс на значимост · ориентировъчна оценка 0–100 само по заглавие и описание. Не е CVE стандарт или пълна оценка. Новите консултации се оценяват при заявка в чата.</p>
+        <div class="workspace-grid">
+          <div class="consultation-list" id="consultationList"><div class="empty-state"><span class="empty-icon">◎</span><h3>Още няма синхронизирани теми</h3><p>Избери период или добави конкретни консултации от Strategy.bg.</p></div></div>
+          <aside class="detail-panel" id="detailPanel"></aside>
+        </div>
+      </section>
+      <footer class="footer"><span>Strategy New <b>0.1</b></span><span>Данните са за анализ и не заменят официални документи.</span></footer>
+    </main>
+  </div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
